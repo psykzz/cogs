@@ -36,16 +36,18 @@ def parse_settings_text(
     default_allow_multiple: bool = True,
     default_compact: bool = False,
     default_max_signups_per_user: int = 1,
-) -> tuple[bool, bool, int, Optional[str]]:
+    default_show_empty: bool = True,
+) -> tuple[bool, bool, int, bool, Optional[str]]:
     """Parse the combined settings field."""
     allow_multiple = default_allow_multiple
     compact = default_compact
     max_signups_per_user = default_max_signups_per_user
+    show_empty = default_show_empty
 
     if not isinstance(max_signups_per_user, int) or max_signups_per_user < 1:
         max_signups_per_user = 1
 
-    valid_keys = {"allow_multiple", "compact", "max_signups_per_user"}
+    valid_keys = {"allow_multiple", "compact", "max_signups_per_user", "show_empty"}
     valid_values = {"yes", "no", "true", "false", "y", "n", "1", "0"}
 
     for line in settings_text.splitlines():
@@ -57,33 +59,33 @@ def parse_settings_text(
         elif ":" in line:
             key, _, raw_val = line.partition(":")
         else:
-            return allow_multiple, compact, max_signups_per_user, (
+            return allow_multiple, compact, max_signups_per_user, show_empty, (
                 f"❌ Invalid settings format in '{line}'. "
-                "Use 'allow_multiple=yes', 'compact=no', or 'max_signups_per_user=1'."
+                "Use 'allow_multiple=yes', 'compact=no', 'show_empty=yes', or 'max_signups_per_user=1'."
             )
 
         key = key.strip().lower()
         raw_val = raw_val.strip().lower()
 
         if key not in valid_keys:
-            return allow_multiple, compact, max_signups_per_user, (
+            return allow_multiple, compact, max_signups_per_user, show_empty, (
                 f"❌ Unknown setting '{key}'. "
-                "Supported settings: allow_multiple, compact, max_signups_per_user."
+                "Supported settings: allow_multiple, compact, show_empty, max_signups_per_user."
             )
         if key == "max_signups_per_user":
             try:
                 max_signups_per_user = int(raw_val)
             except ValueError:
-                return allow_multiple, compact, max_signups_per_user, (
+                return allow_multiple, compact, max_signups_per_user, show_empty, (
                     "❌ 'max_signups_per_user' must be a positive whole number."
                 )
             if max_signups_per_user < 1:
-                return allow_multiple, compact, max_signups_per_user, (
+                return allow_multiple, compact, max_signups_per_user, show_empty, (
                     "❌ 'max_signups_per_user' must be a positive whole number."
                 )
             continue
         if raw_val not in valid_values:
-            return allow_multiple, compact, max_signups_per_user, (
+            return allow_multiple, compact, max_signups_per_user, show_empty, (
                 f"❌ Invalid value '{raw_val}' for '{key}'. Use 'yes' or 'no'."
             )
 
@@ -92,8 +94,10 @@ def parse_settings_text(
             allow_multiple = parsed if parsed is not None else default_allow_multiple
         elif key == "compact":
             compact = parsed if parsed is not None else default_compact
+        elif key == "show_empty":
+            show_empty = parsed if parsed is not None else default_show_empty
 
-    return allow_multiple, compact, max_signups_per_user, None
+    return allow_multiple, compact, max_signups_per_user, show_empty, None
 
 
 def add_user_signup(

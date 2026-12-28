@@ -109,11 +109,11 @@ class CreatePartyModal(discord.ui.Modal):
         # Combined settings field
         self.settings_input = discord.ui.TextInput(
             label="Settings (Optional)",
-            placeholder="allow_multiple=yes\ncompact=no\nmax_signups_per_user=1",
+            placeholder="allow_multiple=yes\ncompact=no\nshow_empty=yes\nmax_signups_per_user=1",
             required=False,
             style=discord.TextStyle.paragraph,
             max_length=100,
-            default="allow_multiple=yes\ncompact=no\nmax_signups_per_user=1",
+            default="allow_multiple=yes\ncompact=no\nshow_empty=yes\nmax_signups_per_user=1",
         )
         self.add_item(self.settings_input)
 
@@ -152,7 +152,7 @@ class CreatePartyModal(discord.ui.Modal):
             return
 
         # Parse and validate settings
-        allow_multiple, compact, max_signups_per_user, error = parse_settings_text(settings_text)
+        allow_multiple, compact, max_signups_per_user, show_empty, error = parse_settings_text(settings_text)
         if error:
             await interaction.followup.send(error, ephemeral=True)
             return
@@ -184,6 +184,7 @@ class CreatePartyModal(discord.ui.Modal):
             allow_multiple=allow_multiple,
             compact=compact,
             max_signups_per_user=max_signups_per_user,
+            show_empty=show_empty,
             scheduled_time=scheduled_time,
         )
         await self.cog._post_party(interaction.guild, interaction.channel, party, party_id)
@@ -247,14 +248,16 @@ class EditPartyFullModal(discord.ui.Modal):
         # Combined settings field
         allow_multiple_val = "yes" if party.get("allow_multiple_per_role", True) else "no"
         compact_val = "yes" if party.get("compact", False) else "no"
+        show_empty_val = "yes" if party.get("show_empty", True) else "no"
         max_signups_per_user = party.get("max_signups_per_user", 1)
         settings_default = (
             f"allow_multiple={allow_multiple_val}\ncompact={compact_val}\n"
+            f"show_empty={show_empty_val}\n"
             f"max_signups_per_user={max_signups_per_user}"
         )
         self.settings_input = discord.ui.TextInput(
             label="Settings (Optional)",
-            placeholder="allow_multiple=yes\ncompact=no\nmax_signups_per_user=1",
+            placeholder="allow_multiple=yes\ncompact=no\nshow_empty=yes\nmax_signups_per_user=1",
             default=settings_default,
             required=False,
             style=discord.TextStyle.paragraph,
@@ -297,13 +300,15 @@ class EditPartyFullModal(discord.ui.Modal):
             _default_allow_multiple = _current.get("allow_multiple_per_role", True)
             _default_compact = _current.get("compact", False)
             _default_max_signups_per_user = _current.get("max_signups_per_user", 1)
+            _default_show_empty = _current.get("show_empty", True)
 
         # Parse and validate settings
-        allow_multiple, compact, max_signups_per_user, error = parse_settings_text(
+        allow_multiple, compact, max_signups_per_user, show_empty, error = parse_settings_text(
             settings_text,
             default_allow_multiple=_default_allow_multiple,
             default_compact=_default_compact,
             default_max_signups_per_user=_default_max_signups_per_user,
+            default_show_empty=_default_show_empty,
         )
         if error:
             await interaction.followup.send(error, ephemeral=True)
@@ -336,6 +341,7 @@ class EditPartyFullModal(discord.ui.Modal):
             old_allow_multiple = parties[self.party_id].get('allow_multiple_per_role', True)
             old_compact = parties[self.party_id].get('compact', False)
             old_max_signups_per_user = parties[self.party_id].get('max_signups_per_user', 1)
+            old_show_empty = parties[self.party_id].get('show_empty', True)
             old_scheduled_time = parties[self.party_id].get('scheduled_time')
 
             parties[self.party_id]['name'] = new_title
@@ -344,6 +350,7 @@ class EditPartyFullModal(discord.ui.Modal):
             parties[self.party_id]['allow_multiple_per_role'] = allow_multiple
             parties[self.party_id]['compact'] = compact
             parties[self.party_id]['max_signups_per_user'] = max_signups_per_user
+            parties[self.party_id]['show_empty'] = show_empty
             parties[self.party_id]['scheduled_time'] = scheduled_time
 
             # Handle role changes: preserve signups for roles that still exist
@@ -404,6 +411,8 @@ class EditPartyFullModal(discord.ui.Modal):
             changes.append(
                 f"Max Signups Per User: {old_max_signups_per_user} → {max_signups_per_user}"
             )
+        if old_show_empty != show_empty:
+            changes.append(f"Show Empty: {old_show_empty} → {show_empty}")
         if old_scheduled_time != scheduled_time:
             changes.append(
                 f"Scheduled Time: {format_timestamp(old_scheduled_time)} → {format_timestamp(scheduled_time)}"

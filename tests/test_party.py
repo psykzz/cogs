@@ -14,23 +14,25 @@ _SPEC.loader.exec_module(_HELPERS)
 
 def test_party_settings_default_user_signup_limit():
     """The user signup limit defaults to one."""
-    allow_multiple, compact, max_signups_per_user, error = _HELPERS.parse_settings_text("")
+    allow_multiple, compact, max_signups_per_user, show_empty, error = _HELPERS.parse_settings_text("")
 
     assert allow_multiple is True
     assert compact is False
     assert max_signups_per_user == 1
+    assert show_empty is True
     assert error is None
 
 
 def test_party_settings_accepts_positive_user_signup_limit():
     """A party may allow a user to sign up for multiple roles."""
-    allow_multiple, compact, max_signups_per_user, error = _HELPERS.parse_settings_text(
-        "allow_multiple=no\ncompact=yes\nmax_signups_per_user=2"
+    allow_multiple, compact, max_signups_per_user, show_empty, error = _HELPERS.parse_settings_text(
+        "allow_multiple=no\ncompact=yes\nshow_empty=no\nmax_signups_per_user=2"
     )
 
     assert allow_multiple is False
     assert compact is True
     assert max_signups_per_user == 2
+    assert show_empty is False
     assert error is None
 
 
