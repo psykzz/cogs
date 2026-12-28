@@ -192,6 +192,7 @@ class Party(commands.Cog):
         allow_multiple: bool = True,
         compact: bool = False,
         max_signups_per_user: int = 1,
+        show_empty: bool = True,
         scheduled_time=None,
     ) -> dict:
         """Build a new party data dict with all required fields."""
@@ -205,6 +206,7 @@ class Party(commands.Cog):
             "allow_multiple_per_role": allow_multiple,
             "max_signups_per_user": max_signups_per_user,
             "allow_freeform": False,
+            "show_empty": show_empty,
             "channel_id": None,
             "message_id": None,
             "scheduled_time": scheduled_time,
@@ -406,6 +408,7 @@ class Party(commands.Cog):
                 pass
 
         roles = party.get("roles", [])
+        show_empty = party.get("show_empty", True)
 
         # Add each role as a field
         for role in roles:
@@ -417,6 +420,8 @@ class Party(commands.Cog):
                 if len(value) > EMBED_FIELD_MAX_LENGTH:
                     value = value[:EMBED_FIELD_MAX_LENGTH-3] + "..."
             else:
+                if not show_empty:
+                    continue
                 value = "-"
 
             embed.add_field(name=role, value=value, inline=compact)
@@ -454,7 +459,8 @@ class Party(commands.Cog):
         ctx,
         name: Optional[str] = None,
         roles: Optional[str] = None,
-        compact: Optional[bool] = False
+        compact: Optional[bool] = False,
+        show_empty: Optional[bool] = True
     ):
         """Create a new party with predefined roles.
 
@@ -473,6 +479,8 @@ class Party(commands.Cog):
             Space or comma-separated list of roles (e.g., "Tank Healer DPS" or "Tank, Healer, DPS")
         compact : Optional[bool]
             Display party in compact mode (inline fields). Default is False (not compact).
+        show_empty : Optional[bool]
+            Show predefined roles with no signups. Default is True.
 
         Examples:
         - [p]party create  (opens interactive modal)
@@ -548,6 +556,7 @@ class Party(commands.Cog):
             roles_list,
             allow_multiple=allow_multiple,
             compact=compact,
+            show_empty=show_empty,
         )
         await self._post_party(ctx.guild, ctx.channel, party, party_id)
 
@@ -925,6 +934,47 @@ class Party(commands.Cog):
 
         mode_text = "compact (inline)" if compact else "non-compact (stacked)"
         await ctx.send(f"✅ Party `{party_id}` display mode set to **{mode_text}**.")
+
+    @party.command(name="show-empty")
+    async def party_show_empty(self, ctx, party_id: str, show_empty: bool):
+        """Control whether empty role options appear in a party embed.
+
+        Parameters
+        ----------
+        party_id : str
+            The ID of the party to update
+        show_empty : bool
+            True to show empty roles, False to hide them
+        """
+        parties = await self.config.guild(ctx.guild).parties()
+
+        if party_id not in parties:
+            await ctx.send("❌ Party not found.")
+            return
+
+        party = parties[party_id]
+        if not has_party_permission(party, ctx.author):
+            await ctx.send("❌ You don't have permission to modify this party.")
+            return
+
+        old_show_empty = party.get("show_empty", True)
+        async with self.config.guild(ctx.guild).parties() as parties:
+            parties[party_id]["show_empty"] = show_empty
+
+        await self.update_party_message(ctx.guild.id, party_id)
+        await self.create_party_modlog(
+            ctx.guild,
+            "party_edit",
+            ctx.author,
+            (
+                f"Party '{party['name']}' (ID: {party_id}) show-empty setting updated.\n"
+                f"Old: {'Show empty roles' if old_show_empty else 'Hide empty roles'}\n"
+                f"New: {'Show empty roles' if show_empty else 'Hide empty roles'}"
+            ),
+        )
+
+        state = "shown" if show_empty else "hidden"
+        await ctx.send(f"✅ Empty role options are now **{state}** for party `{party_id}`.")
 
     @party.command(name="rename-option")
     async def party_rename_option(self, ctx, party_id: str, old_option: str, *, new_option: str):

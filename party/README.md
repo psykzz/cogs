@@ -13,6 +13,7 @@ A Discord bot cog for creating and managing party signups with role-based compos
 - **Configuration**: Guild-wide settings for multiple signups per role
 - **Permissions**: Only party creators or server admins can manage parties
 - **Party Management**: List, delete, and add descriptions to parties
+- **Hide Empty Roles**: Optionally hide predefined roles that have no signups
 
 ## Commands
 
@@ -163,6 +164,9 @@ The cog uses modern Discord UI components:
 
 Set `max_signups_per_user` in the create or edit modal's Settings field to any
 positive whole number, for example `max_signups_per_user=2`.
+
+Set `show_empty=no` in the create or edit modal's Settings field to hide
+predefined roles that have no signups. The default is `show_empty=yes`.
 
 ## Data Storage
 
